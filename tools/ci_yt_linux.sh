@@ -114,7 +114,7 @@ if [ ! -f "$P/lib/libZydis.a" ]; then
     fetch zydis "https://github.com/zyantific/zydis/archive/refs/tags/$ZYDIS_TAG.tar.gz" 'zydis-*'
     d=$(ls -d "$W"/src/zydis-* | head -1)
     cmake -S "$d" -B "$W/zydis" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$P" \
-        -DCMAKE_INSTALL_LIBDIR=lib -DBUILD_SHARED_LIBS=OFF -DZYDIS_SYSTEM_ZYCORE=ON \
+        -DCMAKE_INSTALL_LIBDIR=lib -DBUILD_SHARED_LIBS=OFF -DZYAN_SYSTEM_ZYCORE=ON \
         -DZYDIS_BUILD_TOOLS=OFF -DZYDIS_BUILD_EXAMPLES=OFF -DZYDIS_BUILD_MAN=OFF \
         -DCMAKE_PREFIX_PATH="$P" -DCMAKE_POSITION_INDEPENDENT_CODE=ON
     cmake --build "$W/zydis" -j"$JOBS"
