@@ -24,8 +24,8 @@ jobs:
     timeout-minutes: 60
     env:
       YT_VERSION: '1.5.0'
-      YT_REF: ${{ inputs.yt_ref || 'bbhost-v1.5.0-linux' }}
-      CI_WORK: ${{ runner.temp }}/yt-linux-work
+      YT_REF: ${{ github.event.inputs.yt_ref || 'bbhost-v1.5.0-linux' }}
+      CI_WORK: /tmp/yt-linux-work
     steps:
       - name: Check out bbhost (Yharnam Together Linux port)
         uses: actions/checkout@v4
@@ -68,11 +68,11 @@ jobs:
           path: dist/*
 
       - name: Publish GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v') || inputs.release_tag != ''
+        if: startsWith(github.ref, 'refs/tags/v') || github.event.inputs.release_tag != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="${{ inputs.release_tag }}"
+          TAG="${{ github.event.inputs.release_tag }}"
           if [ -z "$TAG" ]; then
             TAG="${GITHUB_REF#refs/tags/}"
           fi
