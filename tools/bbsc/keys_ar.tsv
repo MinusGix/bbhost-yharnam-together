@@ -1,0 +1,97 @@
+# BBSC: the Key Bindings screen's texts in Arabic (src/engine/option_menu.cpp keys_fill), keyed by bbhost's
+# English (src/host/bindings.cpp kInfo labels and help, the page names, the screen's own words). Written as
+# Arabic is read; tools/bbsc/arabic_messages.py makes src/engine/keys_ar.inc (the game's form) from it.
+# English	Arabic
+Page	الصفحة
+Left and right change the group of actions shown.	اليسار واليمين يغيران مجموعة الحركات المعروضة.
+Movement	الحركة
+Combat	القتال
+Items and Gestures	الأغراض والإيماءات
+Camera and Menus	الكاميرا والقوائم
+Menu Pages and Options	صفحات القوائم والخيارات
+Other	أخرى
+Restore Defaults	استعادة الافتراضي
+Every action back to its default key and mouse button. Enter or click, then again to confirm.	كل حركة تعود إلى مفتاحها وزر فأرتها الافتراضي. Enter أو انقر، ثم مرة أخرى للتأكيد.
+Press again	اضغط مرة أخرى
+Restored	تمت الاستعادة
+All actions	كل الحركات
+Enter or click to rebind (Escape cancels), Delete to clear, Triangle to reset.	Enter أو انقر لإعادة التعيين (Escape للإلغاء)، Delete للمسح، Triangle للاستعادة.
+Move Forward	التحرك للأمام
+Left stick up.	العصا اليسرى لأعلى.
+Move Back	التحرك للخلف
+Left stick down.	العصا اليسرى لأسفل.
+Move Left	التحرك يسارًا
+Left stick left.	العصا اليسرى يسارًا.
+Move Right	التحرك يمينًا
+Left stick right.	العصا اليسرى يمينًا.
+Walk	المشي
+Hold with the movement keys to walk.	اضغط مطولًا مع مفاتيح الحركة للمشي.
+Dodge / Sprint	مراوغة / ركض
+Circle. Tap to dodge, hold to sprint.	الدائرة. انقر للمراوغة، واضغط مطولًا للركض.
+Lock On	تثبيت على الهدف
+R3. Lock on to a target, or reset the camera.	R3. ثبّت على هدف، أو أعد ضبط الكاميرا.
+Attack	هجوم
+R1. With the strong attack modifier held, R2.	R1. ومع الضغط على معدّل الهجوم القوي، R2.
+Strong Attack	هجوم قوي
+R2. Hold to charge.	R2. اضغط مطولًا للشحن.
+Strong Attack Modifier	معدّل الهجوم القوي
+Held with Attack, attacks strong (R2).	مع الهجوم يصبح الهجوم قويًا (R2).
+Transform	تحويل السلاح
+L1. Transform the trick weapon.	L1. حوّل السلاح المتحول.
+Firearm / Parry	السلاح الناري / صد
+L2. Shoot the left-hand weapon.	L2. أطلق سلاح اليد اليسرى.
+Blood Vial	قارورة دم
+Triangle. Restore HP with a Blood Vial.	المثلث. استعد الصحة بقارورة دم.
+Use Item	استخدام غرض
+Square. Use the selected quick item.	المربع. استخدم الغرض السريع المختار.
+Interact	تفاعل
+Cross. Talk, examine, pick up, open.	إكس. تحدث، افحص، التقط، افتح.
+Switch Item	تبديل الغرض
+D-pad down. Cycle the quick items.	الأسهم لأسفل. بدّل بين الأغراض السريعة.
+Switch Right Weapon	تبديل السلاح الأيمن
+D-pad right.	الأسهم يمينًا.
+Switch Left Weapon	تبديل السلاح الأيسر
+D-pad left.	الأسهم يسارًا.
+D-pad Up	الأسهم لأعلى
+D-pad up.	الأسهم لأعلى.
+Gestures	الإيماءات
+The touchpad's left side.	الجانب الأيسر من لوحة اللمس.
+Personal Effects	المقتنيات الشخصية
+The touchpad's right side.	الجانب الأيمن من لوحة اللمس.
+Look Up	النظر لأعلى
+Right stick up, for the camera without the mouse.	العصا اليمنى لأعلى، للكاميرا بدون الفأرة.
+Look Down	النظر لأسفل
+Right stick down.	العصا اليمنى لأسفل.
+Look Left	النظر يسارًا
+Right stick left.	العصا اليمنى يسارًا.
+Look Right	النظر يمينًا
+Right stick right.	العصا اليمنى يمينًا.
+Menu	القائمة
+Options. Open the menu.	Options. افتح القائمة.
+Menu Confirm	تأكيد في القوائم
+OK, in menus.	موافق، في القوائم.
+Menu Back	رجوع في القوائم
+Return, in menus.	رجوع، في القوائم.
+Menu Previous Page	الصفحة السابقة في القوائم
+L1 in menus: the previous page, tab or category.	L1 في القوائم: الصفحة أو التبويب أو الفئة السابقة.
+Menu Next Page	الصفحة التالية في القوائم
+R1 in menus: the next page, tab or category.	R1 في القوائم: الصفحة أو التبويب أو الفئة التالية.
+Menu Shortcut (L2)	اختصار القوائم (L2)
+L2 in menus: the storage box's Show Storage, the rankings' top.	L2 في القوائم: عرض المخزن في صندوق التخزين، وأعلى الترتيب.
+Menu Shortcut (R2)	اختصار القوائم (R2)
+R2 in menus: the storage box's Show Storage, your own grades.	R2 في القوائم: عرض المخزن في صندوق التخزين، ودرجاتك.
+Menu Toggle Display	تبديل العرض في القوائم
+Square in menus: Toggle Display, Unequip, Remove, Delete.	المربع في القوائم: تبديل العرض، نزع، إزالة، حذف.
+Menu Toggle Status	تبديل الحالة في القوائم
+Triangle in menus: Toggle Status, Switch, Initialize.	المثلث في القوائم: تبديل الحالة، تبديل، إعادة ضبط.
+Left Stick Press	ضغط العصا اليسرى
+L3.	L3.
+Camera Zoom In	تقريب الكاميرا
+Brings the camera a step closer.	يقرّب الكاميرا خطوة.
+Camera Zoom Out	إبعاد الكاميرا
+Takes the camera a step further out.	يبعد الكاميرا خطوة.
+Camera Zoom Reset	إعادة بعد الكاميرا
+The camera back to the game's own distance.	تعود الكاميرا إلى بعد اللعبة الأصلي.
+Debug Menu	قائمة التصحيح
+Opens and closes the developers' debug menu (the Debug Menu plugin).	يفتح ويغلق قائمة التصحيح للمطورين (إضافة Debug Menu).
+Unbound	غير معيّن

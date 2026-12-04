@@ -1,0 +1,65 @@
+# BBSC: bbhost's own menu (F10) in Arabic - its own words. tools/bbsc/f10_arabic.py merges these with the
+# settings' texts (the BBSC launcher's bbport/launcher/bbhost_lang.py) and the actions' (keys_ar.tsv) into
+# src/host/f10_ar.inc. Written as Arabic is read.
+# English	Arabic
+MENU	القائمة
+Menu	القائمة
+Close	إغلاق
+Patches	التعديلات
+Plugins	الإضافات
+Settings	الإعدادات
+Game	اللعبة
+Graphics	الرسوميات
+Controls	التحكم
+PC Enhancements	إضافات الحاسوب
+Input	الإدخال
+GAME	اللعبة
+INPUT	الإدخال
+GRAPHICS	الرسوميات
+PC ENHANCEMENTS	إضافات الحاسوب
+SETTINGS	الإعدادات
+BINDINGS	التعيينات
+SIGNED IN	تم تسجيل الدخول
+AN ACCOUNT THIS PC HOLDS	حساب على هذا الحاسوب
+THIS BBHOST	هذه النسخة من bbhost
+The window, the frame rate and the start, what is shown over the game, and the online account.	النافذة ومعدل الإطارات والبدء، وما يظهر فوق اللعبة، والحساب على الإنترنت.
+The mouse, the pointer and the button prompts.	الفأرة والمؤشر وتلميحات الأزرار.
+The game's effects and detail. Most change at once.	مؤثرات اللعبة وتفاصيلها. أغلبها يتغير فورًا.
+Additions to the game itself, read as it starts.	إضافات إلى اللعبة نفسها، تُقرأ عند بدئها.
+bbhost's own menus, and newer releases of bbhost.	قوائم bbhost الخاصة، والإصدارات الأحدث من bbhost.
+Changes to the game's code. Most turn on or off at once; the rest when the game starts again.	تغييرات على شيفرة اللعبة. أغلبها يعمل أو يتوقف فورًا؛ والباقي عند بدء اللعبة مجددًا.
+Each plugin's settings and actions. Those marked change at once; the rest at the next start.	إعدادات كل إضافة وأوامرها. المعلّمة تتغير فورًا؛ والباقي في التشغيل التالي.
+The mouse and the prompts, and every action's key, mouse button and controller button.	الفأرة والتلميحات، ومفتاح كل حركة وزر فأرتها وزر وحدة التحكم.
+Check for updates	التحقق من التحديثات
+Create account on this PC	إنشاء حساب على هذا الحاسوب
+Link with Discord	الربط مع Discord
+Name	الاسم
+Open the release page	فتح صفحة الإصدار
+Recover account	استعادة الحساب
+Recovery code	رمز الاستعادة
+Sign out	تسجيل الخروج
+Website sign-in code	رمز تسجيل الدخول من الموقع
+Cancel	إلغاء
+Reset all to defaults	إعادة الكل إلى الافتراضي
+Reset all	إعادة الكل
+next start	التشغيل التالي
+MOVEMENT	الحركة
+COMBAT	القتال
+ITEMS AND GESTURES	الأغراض والإيماءات
+CAMERA AND MENUS	الكاميرا والقوائم
+MENU PAGES AND OPTIONS	صفحات القوائم والخيارات
+OTHER	أخرى
+Left Button	الزر الأيسر
+Right Button	الزر الأيمن
+Middle Button	الزر الأوسط
+Wheel Up	العجلة لأعلى
+Wheel Down	العجلة لأسفل
+Cross	إكس
+Circle	دائرة
+Square	مربع
+Triangle	مثلث
+Touchpad	لوحة اللمس
+D-pad Up	الأسهم: أعلى
+D-pad Down	الأسهم: أسفل
+D-pad Left	الأسهم: يسار
+D-pad Right	الأسهم: يمين

@@ -1,0 +1,697 @@
+# Running bbhost
+
+## What you need
+
+bbhost contains no game data. You bring:
+
+1. **The game files**: a dump of Bloodborne with the 1.09 update's files copied
+   over it - the folder that contains `dvdroot_ps4`. Its
+   `sce_sys/param.sfo` says `APP_VER 01.09`. The update can also stay in a
+   folder of its own beside the game's, named after it with `-UPDATE` (or
+   `-patch`) appended - `CUSA00900` and `CUSA00900-UPDATE`, the way shadPS4
+   keeps a game library. bbhost then reads every file the update has from
+   there and the rest from the game folder, as the console applies an update;
+   the log names the folder (`FS update=`).
+2. **The 1.09 eboot**, decrypted to an ELF. Its SHA-256 must be
+   `941f887a562aae054fac35af8cc8f27cf075f3d4cc2e029fb5ae2a663aaa5ae7`. Every
+   patch, hook and engine layout in bbhost is an address in that build, so any
+   other eboot stops at start with its hash and the version its dump reports.
+   A dump without the update carries the 1.00 eboot, which will not do. When
+   `paths.eboot` is not set, the game's own `eboot.bin` is used if it is
+   decrypted already (a dump made for shadPS4), the update folder's first.
+
+Both must come from a copy of the game you own.
+
+And a PC with:
+
+- x86-64 Windows 10/11 or Linux
+- a GPU with a Vulkan 1.3 driver (recent NVIDIA, AMD or Intel; the Steam Deck works)
+- 16 GB of RAM and 8 GB of video memory are recommended. Less can do: 6 GB
+  NVIDIA cards play at 1080p, an RTX 4070 held to a 4 GB card's video memory
+  kept 60 fps at 1080p even in the Nightmare of Mensis, and an integrated
+  Radeon 680M runs about 60 fps at 960x540 and 27 at 1080p (at a Central
+  Yharnam lamp)
+
+## First run
+
+Started without a configuration, bbhost opens its setup window: pick the game
+folder and the eboot (both are checked as you go), choose the online server
+and account if you want to play online, and press Play. The window writes the
+per-user `bbhost.toml` and starts the game. `bbhost --setup` opens it again.
+
+The game turns its shaders into HLSL and compiles them on your PC in the
+background, so you can play straight away; the first session uses the
+translator's own shaders while that runs, and may stutter a little more than
+later ones the first time it meets each place. To compile before playing -
+after installing or updating bbhost or your graphics driver - open the setup
+window's Shaders tab and press **Compile shaders now**: every shader of the
+game's, the pipelines your earlier sessions drew and those on the list a
+release ships (`pipeline-list.bin`, below), then the first session
+needs no compiling in the background. (The few pipelines a place needs the
+first time you ever visit it are still built then.) The tab shows whether the
+shader caches are up to date for this bbhost and this driver, and the
+compile's progress, time left and any failures; it can be cancelled, and what
+was compiled is kept. When the caches are missing or out of date - a new
+install, a bbhost update that changed the shader translator, a new graphics
+driver - the tab, and a line on the main tab, recommend it with the time it
+is likely to take; it is never forced. The same tab has the Shaders setting
+(HLSL, or Lifted for the translator's own shaders only; also F10 under
+Graphics, and HLSL Shaders in the game's System > PC Graphics).
+`bbhost --compile-shaders` does the same from a terminal.
+
+Without a display (a headless run) bbhost writes a template config instead and
+tells you which paths to fill in.
+
+## Configuration
+
+`bbhost.example.toml` lists every setting with its default. The configuration
+is read in layers, each overriding only the keys it sets:
+
+1. the per-user `bbhost.toml`: `%APPDATA%\bbhost` on Windows,
+   `$XDG_CONFIG_HOME/bbhost` or `~/.config/bbhost` on Linux
+   (`BBHOST_CONFIG_DIR` replaces the folder);
+2. `bbhost.toml` next to the executable, or in the working directory;
+3. `--config <file>`;
+4. the command line: `--app0 <dir>`, `--data <dir>`, `--eboot <file>`, or the
+   eboot as the last argument.
+
+A `bbhost.toml` next to the executable (or in the working directory) wins:
+it is read after the per-user one, and the setup window, the patch menu and
+the plugins save to it instead - a copy of bbhost kept with settings of its
+own. Without one, they save to the per-user file. (`--config` and
+`BBHOST_CONFIG_DIR` keep saving to the per-user one.)
+
+The first log line names every file it read. Paths may use either slash; a
+relative path is taken from the folder of the file it is in.
+
+The in-game settings (F10, or the PC Settings, PC Graphics and Key Bindings
+entries the game's own System menu gains) are saved beside the per-user config
+in `bbhost-options.toml` - or in one next to the executable, when there is
+one there.
+
+## Saves
+
+Saves are in `<data>/saves/SPRJ0005`, where `<data>` defaults to
+`%LOCALAPPDATA%\bbhost\data` or `~/.local/share/bbhost/data`. Each time the
+game writes a save (at most every five minutes) a copy goes to
+`<data>/save-backups/`, and the newest eight are kept. To restore one, quit and
+copy its files over `<data>/saves/SPRJ0005`.
+
+The shader caches in `<data>/bbhost` (`translation-cache.bin`,
+`vulkan-pipeline-cache.bin`) belong to the shader translator that made them,
+which `shader-cache-build.txt` names. An update that leaves the translator
+alone keeps them, so it starts as fast as the build before it; one that
+changed the translator throws both away (`gpu: shader caches made by
+translator ..., this is translator ...: cleared`) and builds them again while
+the title and the loading screens are up, from the two lists beside them,
+which are kept: `stage-manifest.bin`, the shaders the game's draws needed that
+it never creates itself, and `pipeline-manifest.bin`, every graphics pipeline
+a draw created. At each start bbhost builds every pipeline on that list again
+in the background, its shaders, its pipeline libraries and its optimized
+link, so what an earlier run has drawn is not compiled again when it comes
+into view. The lists hold what the game drew, not what bbhost made of it, so
+they outlast translator updates and driver changes: what they build is made
+again from them. A list `pipeline-list.bin` beside `bbhost` (or the one
+`BBHOST_PIPELINE_LIST` names) adds its pipelines to a player's own, so a first
+start has them too; such a list names the game's shaders, the player's own
+bundles supply them. `BBHOST_KEEP_SHADER_CACHE=1` keeps the caches anyway,
+`BBHOST_PIPELINE_MANIFEST=0` leaves the pipeline list out. The files are safe
+to delete: the next start builds them again.
+
+## Controls
+
+A controller works as on the console. Without one, the keyboard and mouse
+take over and the button prompts follow: the mouse turns the camera and works
+in the menus, and every action can be rebound (F10 or the game's Key Bindings
+menu) - to a key, any of five mouse buttons, or the wheel turned up or down
+(each notch a press). In the world the wheel zooms the camera, each notch a
+step of Camera distance (up closer, down further out), and the middle button
+puts it back at the game's own distance: Camera Zoom In, Out and Reset on the
+Key Bindings menu's Other page, which a player can rebind (Transform, on the
+middle button too until then, keeps C). Hold Left Alt with the movement keys to walk, and two
+opposite keys held together cancel, both as in Dark Souls III. The game's
+menus take keys of their own, as Dark Souls III keeps a menu's apart from
+play's: the arrows or the movement keys move, Return or Interact confirms,
+Backspace or Dodge goes back, Page Up and Page Down turn the page or the tab
+(L1 and R1), Home and End are a menu's two shortcuts (L2 and R2: the storage
+box's Show Storage and Show Inventory) and F and R its display and status
+switches (Square and Triangle) - the Key Bindings menu's Menu Pages and
+Options page. The attacks,
+the firearm, Transform, the Blood Vial and the quick item work in play only,
+so their keys do nothing in a menu, and a menu's key may also be one of
+theirs. F9 opens the
+patch and plugin menu and F10 bbhost's own settings: menus over the game in
+the setup window's look, moved through with the mouse, the arrow keys or a
+controller (the d-pad and A, L1 and R1 for the pages, B or Escape to close).
+In F9's Patches page most patches turn on or off at once; the rest (render
+targets sized as the game starts, code bbhost itself rewrites) at the next
+start, and the page says which.
+
+The menus answer at once. In the game a menu that closes on a choice - backing
+out of the inventory or the pause menu, an item's command menu, Continue on
+the title - holds the choice back until its fade-out has played (a tenth of a
+second, a fifth in some) and drops any press made meanwhile; bbhost passes the
+choice on as the press lands, and the menu behind takes input while it fades
+back in. The message, Yes/No and quantity boxes take OK as soon as they are up
+(the game ignores it for their first half second). The loading screen keeps
+its fade-out. `BBHOST_MENU_FADE_WAIT=1` keeps the game's waits.
+
+The mouse turns the camera the way Dark Souls III's PC version does: by an
+angle for each count the mouse reports, 0.25 degrees at the default
+sensitivity of 5 (0.1 at 0, 0.4 at 10), with no acceleration, no dead zone
+and no top speed, at any frame rate. The right stick turns it as on the
+console, and while the stick is moving the mouse waits. With a target locked
+on, a quick flick of the mouse switches targets. Mouse sensitivity and
+inverting either axis are on the game's PC Controls page; the game's own
+Camera settings are the stick's.
+
+With the mouse, the camera also stays where you put it: it does not turn by
+itself as the character moves - following the character round, or turning
+away from walls. Lock On with no target (Q) still swings it round behind the
+character. That follows the device you used last: pick up a controller and
+the game's own camera is back; touch the keyboard or mouse and it holds
+again. Mouse Auto-Rotation on the PC Camera page (F10: Mouse auto-rotation)
+turns it back on for the mouse too. It is the community's "Disable Camera
+Auto Rotation via Movement" patch made part of the camera - less its hold on
+the lock-on button's recentre; that patch, applied as before, still works as
+it always did, with any device.
+
+The character's name, a chalice glyph and the network password are typed in
+a box over the game, which stands in for the console's on-screen keyboard:
+Enter accepts, Escape cancels, Backspace deletes and Ctrl+V pastes. A
+controller's Cross (A) accepts and Circle (B) cancels. The boxes take what the
+console's keyboard offers - letters, digits and punctuation from plain ASCII -
+and a glyph takes its own 32 characters, lowercased as they are typed. The
+name box starts from `[player] name`, which the first key typed replaces;
+`[player] ime = "auto"` answers it with that name instead.
+
+## Logs
+
+bbhost logs to standard error. The packages' `run-bbhost.bat` (Windows) and
+`run-bbhost.sh` (Linux) write each session's log to `logs/`. A bug report is
+most useful with that log attached.
+
+The game's own prints go to the console too. A line it prints over and over
+(YEBIS's depth-of-field error in parts of Cainhurst comes every frame) is
+written once, then as a count every ten seconds while it keeps coming and at
+exit: "the game printed this N more times". `BBHOST_GUEST_PRINTS=all` writes
+every line as it comes.
+
+The setup window's Settings page has **Tooling and logging** (`[debug] tooling`;
+`BBHOST_TOOLING=0` or `1` for one run), on by default: the log itself, the
+periodic reports in it, the stall detector, the GPU busy meter beside the FPS
+counter, the bottleneck meter's `perf summary:` lines, which say what limits
+the frame rate ([docs/performance.md](performance.md)), and the history of
+recent draws. Off gives the game the time they take, and nothing is logged -
+not bbhost's lines, not the game's own prints - and on Windows no log window
+opens: bbhost.exe is a GUI program, whose log takes the file or pipe it was
+started with (`run-bbhost.bat`'s), the terminal it was started from, or else a
+console window of its own, all only while the log is on. A crash's report is
+still written to wherever the log would go. `BBHOST_LOG=1` keeps the log with
+tooling off (a test measuring with tooling off that still reads the log).
+Leave it on when reporting a problem.
+
+## Troubleshooting
+
+**The eboot is refused.** It is not the 1.09 build. Use the update's
+`eboot.bin`, decrypted; the message says what the dump's `param.sfo` reports.
+
+**The game stops at start in `FileTransferTask.cpp(865)`, or the log says
+`patch: old-hunters skipped`.** The game folder holds files older than the
+1.09 update's: the update was never copied over it, or only its new files were
+(Windows' "Skip these files" when it asks about the ones already there). The
+log's `change appearance: off - not the 1.09 m21_00_00_00 layout` says the
+same. Copy the update's files over the game folder again, replacing the ones
+there, or keep the update in a `-UPDATE` folder beside it (above). Until The
+Old Hunters' own files are there, bbhost leaves the game as the edition
+without it: its title screen would otherwise be a flat green picture.
+
+**The graphics card stops responding.** When the GPU hangs and the system
+resets it, nothing can be drawn again in that session; bbhost stops the sound,
+says so in a box and exits. The next three starts run with the GPU's progress
+markers enabled, so the log of a second hang names the draw that hung - send
+that log. Overlays that hook Vulkan are a common cause: OBS's game capture is
+kept out automatically on AMD cards (`[video] obs_capture` changes that), and
+OBS's Window Capture records bbhost without any hook.
+
+**A crash just after arriving somewhere, with `fmod ring:` in the log.** FMOD,
+the game's sound library, lists every sound it has loaded, and it frees the one
+subsound object a stream of many sounds (a voice bank) shares even when that
+object refused to be released because an event still plays it - leaving it in
+the list. The next sound loaded beside it then writes into memory the game has
+used again since. bbhost takes such a sound out of the list first and keeps
+it, marked so that nothing plays it again; the log's `fmod ring:` lines say
+when it did, and the one at exit how many it kept (a few hundred bytes each
+that are never freed). `BBHOST_FMOD_GUARD=0` is the game's own behaviour;
+`BBHOST_FMOD_CHECK=1` also logs FMOD's sounds as they come and go and checks
+the list as sounds are loaded.
+
+**A crash on a loading screen, or `sf lock:` / `sf text:` in the log.**
+Scaleform, the game's menu library, expects one thread at a time in a menu.
+The game updates its in-game HUD - the bars, the boss list, the map name - on
+a worker thread that does not take the HUD's lock, while another worker runs
+the HUD's own animation and hands its changes to the renderer. A text changed
+during that hand-over reaches the renderer without its layout, and the
+renderer's first use of it crashes the game; two threads in one menu at once
+can also break its lists. bbhost has the HUD's update take the HUD's lock, as
+the game's own menu jobs do; the `sf lock:` line at exit says how often it
+waited and for how long, and `BBHOST_SF_MOVIE_LOCK=0` is the game's own
+behaviour. Behind it, a text that still arrives without a layout skips the
+part of its update that needs one until the layout arrives (`sf text:`;
+`BBHOST_SF_TEXT_GUARD=0` turns that off). `BBHOST_SF_TEXT_CHECK=1` also
+counts the menus' changes by whether the thread making them held the menu's
+lock, and names the game code behind the others.
+
+**Wrong picture.** Wrong colours, a green or black screen, missing parts:
+press F12 in the game while it shows. bbhost writes that frame, every render
+target the last draws wrote and the draw list into a folder of its own beside
+the logs, `logs/f12-<date>-<time>/` (`build/` when there is no `logs/`
+folder, `BBHOST_CAPTURE_DIR` to choose), and the log names the folder. Zip it
+and send it with the log; `tools/f12_check.py <folder> <log>` checks it for
+the rendering bugs found so far. The images are PPM, which costs nothing to
+write; `BBHOST_F12_PNG=1` writes PNG instead, which any image viewer opens, a
+fifth of the size on disk, written over a few seconds in the background.
+`BBHOST_F12_TEXTURES=1` adds every texture the frame sampled, and the game
+pauses while it writes them. `BBHOST_F12_NAN=1` paints every texel of a
+float target with a NaN channel magenta, so a black blob that is a NaN shows
+where it is; the log counts each float target's NaN and infinite texels
+either way.
+
+**Black or broken image in the world, or slow on a card with little video
+memory.** bbhost follows the driver's video memory budget as the game runs:
+it keeps the last 512 MiB for render targets (less on a card with under
+6 GB free: a twelfth of what is free at the start, at least 256 MiB), puts
+textures in system memory when the card is down to that, and moves them back
+once there is room. Every
+five seconds the log says `video memory: headroom ...`; look there, and for
+`video memory is full`, before anything else. Other programs holding video
+memory (browsers, OBS, a second game) shrink the budget. On a GPU with under
+7.5 GB free bbhost also holds less memory ahead, and imports the game's
+memory a 16 MB window at a time and (but on NVIDIA's driver) gives its
+upload staging back in play, as on an integrated GPU: a whole import pins
+4-5 GB of system memory beside the card, which Windows counts as shared GPU
+memory. Its copies of the
+game's buffers have a budget (below). `BBHOST_VRAM_RESERVE_MB=0` goes back
+to placing everything until an allocation fails, `BBHOST_SMALL_VRAM=0`
+turns the small mode off, `BBHOST_IMPORT_WINDOWS=0` imports whole and
+`BBHOST_STAGING_RETURN=0` keeps the staging.
+
+**How bbhost holds memory on your GPU.** The log's `gpu: memory:` line, near
+the start, says which of these the GPU is and what decided each part:
+
+| The GPU | The game's vertex and index buffers | The game's memory | Upload staging | A window unused for a minute |
+|---|---|---|---|---|
+| A graphics card with 7.5 GB or more of video memory free | copies in video memory | imported whole | kept | (no windows) |
+| One with less free | copies in video memory, within a budget | imported a 16 MB window at a time | given back in play (kept on NVIDIA's driver, whose free of each chunk stalls a frame) | let go (kept on NVIDIA's driver under Windows) |
+| One with under 12 GB in all its memory heaps | read where they are | imported whole | kept | (no windows) |
+| An integrated GPU with 8 GB of video memory or more | copies in video memory | a window at a time under Windows, whole under Linux | given back under Windows | let go |
+| A smaller integrated GPU (a Steam Deck too) | read where they are | a window at a time under Windows, whole under Linux | given back under Windows | let go |
+
+`BBHOST_GXVK_BUFFERS`, `BBHOST_GXVK_BUFFERS_BUDGET_MB`,
+`BBHOST_IMPORT_WINDOWS` (or `import_windows` under `[gpu]`),
+`BBHOST_STAGING_RETURN` (or `staging_return`) and `BBHOST_IMPORT_RETIRE`
+each change one part, on any GPU. The Steam Deck kit's toml turns window
+imports on. A window import none of whose windows the GPU has used for a
+minute is let go (its memory unpinned once the work that used it has run)
+and imported again if it is wanted again. On NVIDIA's driver under Windows
+they are all kept: its import of a window wanted again took 23-57 ms, and
+the frame that wanted it waited. `BBHOST_IMPORT_RETIRE=0` keeps them all,
+`=1` lets them go on any GPU that imports by window, `=2` only counts in the
+log what `=1` would have let go; `BBHOST_IMPORT_RETIRE_S=<s>` sets the
+minute.
+
+Every 1,800 flips (`BBHOST_VRAM_REPORT_FLIPS=<n>` changes it) the log also
+says where the video memory goes: `gpu: video memory (MiB)`
+gives what the driver counts against its budget, what bbhost's own
+allocations hold and the driver's own share; `video memory held` lists what
+the game needs now (render targets, textures in use, buffers by owner) and
+`video memory caches` what bbhost keeps because the card has room (the
+vertex data's mirrors, textures not used for a while, free room in the image
+heap), which it gives back when memory runs short. At exit the log gives each
+owner's highest. Render targets never go in the textures' blocks, so that a
+block of textures can empty and be given back; a texture still takes free
+room between the targets before a new block is made
+(`BBHOST_HEAP_CLASSES=strict` keeps the two apart; `BBHOST_HEAP_CLASSES=0`
+and `BBHOST_HEAP_DRAIN=0` turn the split and the draining off);
+`BBHOST_TESS_RING=whole` and `BBHOST_SCRATCH_RETURN=0` keep the tessellation
+ring and the texture upload scratch at their largest from the start. On a GPU
+without sparse binding (AMD, integrated GPUs) the vertex data's mirrors are
+made 64 MiB at a time as the game's meshes need them (4 MiB on an
+integrated GPU, 1 MiB on one under Windows; `BBHOST_SHADOW_WINDOW_MB` sets
+it), rather than a whole gigabyte each (`BBHOST_SHADOW_WINDOWS=0` goes back
+to whole ones). On an
+integrated GPU, where those mirrors would be the same memory again, the
+meshes in the game's own vertex and index buffers are read where they are,
+with no copy (`BBHOST_SHADOW_IN_PLACE=0` copies them as before; `=1` reads
+them in place on any GPU), and vertex data left in host memory is not copied
+for each draw either (`BBHOST_VERTEX_STAGE=1` copies it as on a discrete GPU).
+With window imports (the default on an integrated GPU under Windows and on
+a graphics card with under 7.5 GB of video memory free at the start;
+`BBHOST_IMPORT_WINDOWS` or `import_windows` under `[gpu]` decide it; see
+[rendering.md](rendering.md)) an integrated GPU's meshes are read in place
+too, from their windows, which a thread of their own imports as the game
+makes its buffers
+(`BBHOST_SHADOW_IN_PLACE_WINDOWS=0` copies them into the mirrors instead, as
+window imports did before; `BBHOST_IMPORT_PREFETCH_MESHES=0` imports their
+windows at their first draw).
+An integrated GPU keeps no reserve, so nothing trims what bbhost keeps in
+play there: the textures made ahead of their first bind (most are never
+bound), textures not used for a while, free room in the image heap and the
+upload staging held from a load on. Three switches give them back, on any GPU;
+all three are on by default on an integrated GPU under Windows (a 2048 MiB
+budget there), the first also on a graphics card with small video memory
+(above) but for NVIDIA's, and off elsewhere:
+- `BBHOST_STAGING_RETURN=1` (or `staging_return = true` under `[gpu]`): the
+  upload staging goes back down to its floor in play (256 MiB, 128 on an
+  integrated GPU under Windows; `BBHOST_STAGING_FLOOR_MB=<n>` sets it), 64 MiB
+  every two seconds from 30 s after the latest load (a death or a lamp starts
+  the count again).
+  The log gives each free's time and flip, and the exit line `given back in
+  play` their total.
+- `BBHOST_CACHE_BUDGET_MB=<n>` (or `cache_budget_mb = <n>` under `[gpu]`): a
+  budget for the video memory bbhost holds. Over it, textures are made at their
+  first bind instead of ahead, those not bound for 20 s go, the textures'
+  blocks drain sooner and empty blocks go back at once. The exit line `made by
+  a bind` counts the textures a bind then had to make itself.
+- `BBHOST_HEAP_LEAN=1` (or `heap_lean = true` under `[gpu]`): the image heap
+  keeps no spare block in play and drains the textures' blocks sooner.
+
+Where the image heap is lean, it is also compacted once the world has settled
+(`BBHOST_HEAP_COMPACT=0` turns that off, `=1` turns it on anywhere): the
+emptiest of its 256 MiB blocks is emptied into the others' free room and given
+back. Render targets, surfaces the GPU wrote and textures bound in the last 20 s
+are copied, the rest let go to be made again if the game asks; only when the
+copies fit and still leave room for the largest render target the game makes,
+one block at a time, 32 MiB a second, stopped by a load. It takes the place of
+the textures' drain; the targets' drain still gives a nearly empty targets'
+block back within seconds of an arrival, and the compaction takes what it
+leaves. The exit line `made in play` counts the image heap blocks that had to
+be made while the game played.
+
+On other GPUs, unless memory is tight, and on an integrated GPU with 8 GB of
+video memory or more, the game's own immutable vertex and index buffers are
+bound from copies of their own, made in video memory as they are first
+drawn, so the command processor does not look each draw's bytes up; one
+that finds no room keeps the mirrors until a later draw finds room for it
+(`BBHOST_GXVK_ROOM_RETRY=0` leaves it on the mirrors for good, as before;
+`BBHOST_GXVK_BUFFERS=0` goes back to
+the mirrors for all of them; `=1` makes the copies on a smaller integrated
+GPU or with tight memory too). With small video memory the copies have a
+budget - an eighth of the video memory free at the start,
+from 256 to 512 MiB (`BBHOST_GXVK_BUFFERS_BUDGET_MB=<n>` sets it on any
+card): at the budget a new copy takes the room of copies not drawn for two
+seconds, the least recently drawn first, else that draw reads the mirrors;
+the copies leave the mirrors' cushion above the reserve alone, and when
+video memory falls under it the idle ones go first and an emptied block
+goes back to the driver. Without them the mirrors carried the meshes, and
+on a 4 GB card a mirror refused room made its draws read their vertices
+across the bus.
+
+**Task Manager shows more GPU memory than shadPS4.** Task Manager's GPU
+columns for a process count two things: *dedicated GPU memory* is the card's
+video memory, *shared GPU memory* is system memory the GPU can reach. bbhost
+lets the GPU read the game's own memory where it lies, as the PS4's single
+memory does: the game's GPU-visible memory (about 4 GB in the world) is
+imported into Vulkan, and Windows counts every imported page as shared GPU
+memory, although it is the game's memory, which the process holds either way,
+not a second copy. Upload staging (memory the CPU fills for the GPU to copy
+from, up to about 0.8 GB) counts there too. shadPS4 copies what the GPU uses
+into buffers and images of its own instead, so its shared column stays small.
+Measured at the same place (Central Yharnam, 1080p) on one laptop: with its
+RTX 3070 Ti Laptop GPU, shadPS4 0.19 showed 2.7 GB dedicated and 0.1 GB
+shared, bbhost 3.0 GB dedicated and 4.8 GB shared. On an integrated GPU
+Windows counts all of it as shared: on the same laptop's Radeon 680M, with the
+whole import a card of its own takes, shadPS4 showed 2.9 GB and bbhost 7.8 GB.
+To compare the two, read the dedicated column on a card of its own, or turn
+on the Memory counter (F10), which shows bbhost's own count under the FPS
+counter: the video memory in use, how much of it is cache that bbhost gives
+back when memory runs short, and the shared memory. With window imports
+(`import_windows = true` under `[gpu]`, the default on an integrated GPU
+under Windows and on a graphics card with under 7.5 GB of video memory free
+at the start) only the memory the GPU uses is imported: on that laptop the
+shared column fell by about 2.7 GB on the RTX and 2.1 GB on the 680M, at the
+cost of waits when a place is first drawn (the log's `imports waited for`).
+With them and the rest of an integrated GPU's defaults under Windows (the
+memory given back in play and the image heap compacted, above), the 680M at
+the first Central Yharnam lamp at 1080p showed 4,594 MiB of shared GPU memory
+against shadPS4 0.19's 2,835 MiB; 2,364 MiB of bbhost's are the game's memory
+imported for the GPU, which Windows also counts in the process's private
+bytes.
+
+**AMD on Linux, no picture.** AMD's kernel driver only imports anonymous
+memory, so bbhost passes the game's memory to the GPU through `/dev/udmabuf`.
+If that device is not accessible to your user, the log says so; this udev rule
+fixes it:
+
+```
+# /etc/udev/rules.d/70-udmabuf.rules
+KERNEL=="udmabuf", TAG+="uaccess"
+```
+
+**AMD on Windows, slower in a window.** Play in fullscreen (Fullscreen in PC
+Settings, or Window mode in F10). In a window the desktop composites the
+picture, and AMD's driver then never completes the game's occlusion queries -
+the same as when the window is not focused - so the game, getting no answers,
+stops culling hidden geometry. On a Radeon 8060S at 1920x1080 that is 112 fps
+uncapped in a window against 161 in fullscreen, and at 60 fps the GPU 55% busy
+against 37%. The log's `occlusion:` line, every 300 flips, then says `0 dumps`
+or `left not ready (N queries unavailable)`.
+
+**Steam Deck.** Start bbhost from Steam (as a non-Steam game), in Game Mode or
+Desktop Mode; otherwise Steam's desktop controls send keys alongside the pad
+and every press acts twice. `tools/steamdeck/STEAMDECK.md` has the setup.
+The kit's `bbhost-steamdeck.toml` imports the game's memory a window at a time
+(`import_windows = true`), which keeps the Deck's host heap at 2.7 GB where the
+whole import takes 4.5 GB; to update, copy every file of the new kit over the
+old one's, that file included.
+
+## Display and frame rate
+
+The picture keeps its aspect ratio. The settings offer 16:9 sizes from
+640x360 to 3840x2160, 16:10 and 4:3 ones and ultrawide resolutions (21:9,
+32:9), and the resolution can be changed while playing.
+bbhost paces the game to the refresh rate of the display its window is on;
+`[video] vblank_hz` overrides a display that reports the wrong rate.
+
+The frame rate is the game's own speed, chosen when it starts (a change
+applies on the next run): 30 is the game as it shipped; 60, 90, 120, 150, 180,
+240, 360, 480 and 960 run its logic at that rate; Display-Limited is the
+display's refresh rate when the game starts, to the nearest whole frame a
+second (59.94 Hz runs 60), run as that rate - its target, its steps, its code
+immediates and frame counts, 1/180 s each on a 180 Hz display, V-Sync on or
+off - and 60 when no display says a rate (headless). What counts frames cannot
+follow the frame's time, so a rate that moved with it (the Uncapped of earlier
+builds) ran those too fast or too slow.
+Custom limit, the tick box beside Frame rate (the setup window's Display card
+and F10's alike), runs the game at a number the player types instead, 30 to
+960 (45 runs it at 45, converted as the listed rates are); with frame
+generation on, twice as many frames are shown (45 shows 90). The file keeps it
+as `frame_cap_custom` and `frame_cap_custom_fps`; a rate picked from a list
+(the game's own System menu) unticks it.
+Above 30 the game's step is the frame's measured time (at most 1/30 s), and the
+places that stepped a fixed 1/30 s a frame - physics, enemy AI, ragdolls,
+grass, the camera's easing, momentum, fades - follow it, so the game runs at
+the same speed at every rate (`engine/frame_rate.cpp`, from Kyo's FPS++ lists
+and yogesh1239's high-FPS fixes). The play time adds each frame's milliseconds
+with the fractions kept (the game drops them: its clock ran 4% slow at 60 and
+120). The effects - fire, lamps', candles' and braziers' flicker, blood,
+magic, every effect the game's effect manager runs - step in whole 1/30 s
+above 30 by default, as many times a second as at 30 (every other frame at
+60, every fourth at 120), the flicker keeping the cadence the game has at 30
+(the Effect timing setting, below, chooses others). The wind
+that sways grass and trees moves every frame at 30's pace: the game steps it a
+fixed 1/60 s each 1/30 s frame, so above 30 it takes half each frame's step,
+and its bend keeps the game's weight of 1/60 (`engine/wind_pace.h`;
+`BBHOST_WIND_PACE=0` steps it by the frame's time with a weight of 1/30, twice
+30's pace and bend). The frames between whole steps still
+run the effects' update, so effects follow what they ride on and are drawn
+every frame, but - wherever there are fewer whole steps than frames - with
+what the game counts in updates held for the next whole step: a node's
+state, its emissions and the definitions its
+conditions pick, the controllers, a light's flicker phase, a wobbling
+motion's turns and its lag toward what it follows
+(`decomp/sfx/step_gate.cpp`; `BBHOST_SFX_GATE=0` lets them count, as when
+Ebrietas's attacks left sparks that never ended - 1/30 s steps at 60, 1/60 s
+steps at 120). The wind's warm-up after a load (the grass and trees settling)
+counts whole steps too (`BBHOST_SFX_WIND_WARMUP_HOLD=0` counts frames as
+before). How the effects keep time is the Effect timing setting (the Game
+page of F10 or of the setup window; it applies
+when the game starts):
+- 30 fps runs them all on whole 1/30 s steps, the cadence the game has at
+  30: above 30 fps they move less smoothly than the rest of the picture.
+- 60 fps, the default, steps them in whole 1/60 s at every rate above 30
+  (every frame at 60, every other at 120, every third at 180), so what they
+  count - the flicker, a wobble's turns, a node's states - runs twice as fast
+  as the game's own.
+- Frame rate-dependent steps them once a frame (1/120 s at 120, 1/144 s at
+  144), with no frames between: what they count runs twice as fast at 60,
+  four times at 120.
+
+Smooth, a fourth choice until 2026-11-04, kept 30's whole steps for what the
+effects count and moved what they move by each frame's own time - but only in
+the effects whose every part had been converted for it, so most effects still
+looked like 30 at 60 fps. It is still read from bbhost.toml or
+`BBHOST_SFX_STEP` (`smooth`, shown as Custom); a saved Smooth choice reads as
+not chosen, the default.
+
+`[video] effect_steps` in bbhost.toml is the setting's default, with the same
+choices as `30`, `auto` and `fps`, and three more: `smooth`, a number of steps
+a second (`"120"` or `120`, 1 to 960 - below 30 to test them in coarse
+steps, `5` a 1/5 s step five times a second; `60` is auto above 30), and
+`frame`, which steps them by the frame's time. It decides until a choice is
+made in F10 or the setup window: bbhost-options.toml holds Effect timing only
+once it has been chosen, so the file's value stays in force, and a later
+default reaches whoever never chose. The row shows what will run: a value
+none of its three is, from bbhost.toml or `BBHOST_SFX_STEP`, as a fourth entry
+(Custom: 5 (bbhost.toml)). With smooth and 30 the wind's grass and
+trees step in whole 1/30 s too (every other value leaves the wind on the
+frame's time). A value the frame rate code cannot read runs the default.
+`BBHOST_SFX_STEP` overrides the setting and the file with the same values,
+and `BBHOST_SFX_SMOOTH=0|1` turns the smooth steps off or on for a test run.
+The log's `frame rate: effect timing ...` line names the timing that runs
+and what decided it. An
+effect's emissions - the particles and children its nodes make - follow a
+clock of their own (`[video] effect_emission`, `BBHOST_SFX_EMISSION`): with
+`60`, the default, they come as the game's effects make them at 60 updates a
+second, every 1/60 s of the node's time at every frame rate, 30 included -
+with the smooth steps each on the frame its time falls in (a node's children
+on its whole steps' frames), otherwise on the whole step's frame; the rest of
+what the effects count keeps their whole steps. Most of the game's emitters (8,421 of its 15,330 CPU particle
+records) ask for an emission every 1/60 s, and an update makes at most one,
+so at 30 updates a second the game makes half of them - the PS4's look,
+which `effect_emission = 30` keeps (`decomp/sfx/node_emit.cpp`). The wakes
+characters leave in water (GX's water interaction, one wave step a frame) step
+at 30 a second of game time above 30 too, on the effects' whole steps, so they
+spread as fast as at 30; each step takes the latest frame's wakes, as at 30,
+and the water shows the last step between steps
+(`decomp/gx/water_gate.cpp`; `BBHOST_WATER_GATE=0` steps them every frame,
+twice as fast at 60). The flicker of the torches, braziers and candles (each
+GX light's blink) begins its cycles on the effects' whole steps, holding the
+light's high on the frames between, so the lights blink as fast as at 30
+(`decomp/gx/blink.cpp`; `BBHOST_BLINK_HOLD=0` begins them on any frame, 5-7%
+faster above 30). Above 60
+the game paces itself and its frames are shown as they come, so 90
+on a 60 Hz display shows 60 of them a second; a rate the machine cannot hold
+runs slower than real time in the few places that count frames.
+The follow camera runs the game's own values at every frame rate, converted
+to each frame's length, so above 30 it moves as it does at 30.
+`BBHOST_CAMERA_TUNING=fps++` runs Kyo's 60 FPS++ camera retune instead.
+
+Two things the game counts in its own frames count game time at every
+converted rate, so a rate the machine cannot hold keeps them at the game's
+pace: the replay ghosts (bloodstains and other players' ghosts) take their
+samples and move by game time, 3 samples a game second as recorded
+(`BBHOST_REPLAY_STEP=0` for the rate's frames), and the local player's
+character sync sends 6 packets a second as at 30, which other players see
+(`BBHOST_CHR_SYNC_STEP=0`).
+
+The native frame clock (experimental, off by default: Native frame clock
+(experimental) under F10's Frame rate, or the same switch on the setup
+window's Game page; it applies when the game starts) converts each frame,
+from that frame's own length, the few values the frame rate otherwise sets
+once for the rate chosen at start, so a rate the machine cannot hold, a
+variable refresh rate or a dip keeps them right too:
+- a ragdoll's bodies follow its animation by each frame's step
+  (`BBHOST_RAGDOLL_STEP=0` for the rate's step);
+- YEBIS's eye adaptation and afterimage follow each frame's length
+  (`BBHOST_YEBIS_STEP=0`);
+- its lens simulation takes each frame's rate, above 60 too
+  (`BBHOST_LENS_BLUR_RATE=0` keeps 60's);
+- the physics worlds' two step hints keep the game's 1/30
+  (`BBHOST_PHYSICS_HINTS=0` for the rate's);
+- the sound thread runs a pass for each frame's sound requests, woken as the
+  frame's work ends, and the game's own 33 ms at the longest
+  (`BBHOST_SOUND_WAKE=0` for the rate's period);
+- the user-service event poll keeps the game's 33 ms (`BBHOST_USER_POLL=0`).
+
+With it on, the values that follow the frame's seconds also take the game's
+step itself, a loading screen's included. `[video] frame_clock = true` in
+bbhost.toml is the switch's default (what F10 or the setup window saves wins
+over it, as with `fps_cap`), and `BBHOST_FRAME_CLOCK=1` or `=0` overrides both
+for a run; the log's `frame rate: the frame clock is on (...)` line names what
+turned it on. `BBHOST_SOUND_CENSUS=1` (a test
+switch, at any rate) counts the sound thread's passes against the frames in
+the 300-flip report: how many frames began between one pass and the next.
+
+`BBHOST_GAME_FPS=30|60|...|960|0` overrides the setting for a run (any rate
+from 30 to 960, 0 is Display-Limited), `BBHOST_UNCAPPED_FPS=N` sets Display-Limited's rate (30-960) whatever
+the display says, and `BBHOST_FRAME_RATE_LOG=1` logs once a second the frame time the
+game steps by and values written from it. `BBHOST_TEST_FPS_SWING` (a test
+switch, at the converted rates) moves the target while the game runs:
+`square:LO:HI:S` alternates LO and HI fps every S seconds, `random:LO:HI:S` picks
+a new rate in that range every S seconds, `jitter:LO:HI` every frame, and
+`sine:LO:HI:S` sweeps it - one process at two rates, or at one that never holds
+still, as a variable-refresh display or a busy scene makes it.
+`BBHOST_FIXED_TICK=<address>:<bytes>[,...]` (a test switch, same rates) runs
+a game function as a 30 Hz tick - once every other frame at 60, and so on, with
+the remainder carried - for logic that counts frames (`engine/frame_tick.h`). `BBHOST_SFX_SIM_FPS=N`
+(a test switch, 30-1000, with any effect timing but frame) lays out the effects'
+whole steps as at N fps whatever the frame's time - the carry grows 1/N a
+frame - so a renderer far below N (lavapipe) runs the cadence N has, 1/30, 0,
+1/30, 0 ... at 60 with whole 1/30 s steps; the rest of the game keeps the
+frame's time (1/30 s a frame below 30 fps), so the effects run N/30 times
+slower than it. `BBHOST_SIM_FRAME_TIME=1` (a test switch, same rates) does
+the same for the whole game: each frame counts as its target's length (1/60 at
+60, the swing's when `BBHOST_TEST_FPS_SWING` moves it), so every clock the game
+steps by - the task step, physics, the effects' schedule, the wind - advances
+as at that rate however long the frame took, and a slow renderer runs the
+game in slow motion at the rate's steps. The start of the log says which rate
+runs and how many values and code sites were converted (`frame rate:` lines),
+and names any site whose bytes were not the expected ones (that rate is then
+refused: a rate other than 60 falls back to 60).
+A frame goes to the screen as soon as the game has finished it; only its flip,
+which the game paces itself on, waits for the next tick of that clock. The game
+keeps two flips queued, and showing each frame at the tick that completed it
+held every frame two refreshes behind (`BBHOST_PRESENT_ON_ARRIVAL=0` brings that
+back, to compare). Every 300 flips the log's `pacing:` line says how late the
+clock's ticks woke and how long flips took from queued to shown and to
+completed.
+A flip completes - and what the frame used goes back to the game - only once
+the GPU has rendered that frame: on the console a flip is the GPU reaching it,
+and the game writes the next frames' data over what a completed frame read. A
+loading screen's flips, and those above 60, do not wait for the
+clock, so they complete as soon as their frame has rendered; the log says how
+many of a loading screen's flips waited (`video: the loading screen's ...
+flips`). `BBHOST_FLIP_AFTER_GPU=0` completes a flip once the frame is recorded,
+as before: the game could then run several frames ahead of the GPU after a
+loading screen and overwrite what it had not read yet, which could hold the
+GPU for minutes.
+
+## Online
+
+bbhost implements the PlayStation Network calls the game makes against a
+private server, so co-op, invasions, messages and bloodstains work between
+bbhost players. The setup window picks the server and links an account; see
+[online.md](online.md).
+
+## The debug menu
+
+The developers' debug menu is still in the game, switched off. The **Debug
+Menu** plugin restores it (the community's "Restore Debug Menu" patch by
+Whitehawkx and auser1337): turn it on in the setup window's Plugins tab and
+start the game again. The `` ` `` key then opens and closes the menu (Key
+Bindings can move it). While it is open the character stands still; the arrows
+move, Enter opens an entry and Backspace goes back. Its text is in English; the
+plugin's **Menu text** setting brings back the developers' Japanese.
+
+The English is `plugins/debug_menu/strings_en.tsv`: each string's address in the
+1.09 eboot, a hash of the game's text there, and the English - no game text.
+`tools/debug_menu_strings.py list` shows the Japanese beside it from your own
+eboot, `missing` what has no English yet, and `check` tests every row (the
+hash, the printf conversions, the font). Corrections are welcome as pull
+requests. A few strings keep the developers' text because the game looks them
+up by name - the names the character scripts call the game's functions by, for
+one - and `check` refuses a row for any of them.
+
+The menu draws with a debug font the game does not ship. The plugin makes one
+from the public-domain X11 fonts k14 and 7x14, so nothing has to be
+downloaded. A `DbgFont14h.ccm` and `.tpf` of your own in the mods folder
+(`<mods>/dvdroot_ps4/adhoc/font/`; [modding.md](modding.md)) are used instead -
+`tools/build_debug_assets.sh` puts the community "Debug Menu Restoration"
+package's original font there.
+
+**Playing online:** the menu can hand out items and change the rules, so
+sessions with the plugin on keep their messages, bloodstains and statistics
+apart from other players'. Using it to cheat against other players - in their
+worlds, in invasions or on the leaderboards - gets an account banned. Trying it
+out online with friends is fine.

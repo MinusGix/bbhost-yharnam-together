@@ -1,0 +1,4 @@
+bbhost fork (this folder): 33eb3960521cc4ff98fa88cd653f66c4575baef5 (bbhost v0.2.27 + BBSC: Yharnam Together)
+Yharnam Together source: main = c1ef468ee (github.com/Amanises-Yharnam-Together/BBSC-Yharnam-Together, v1.5.0 + 9 commits)
+  with yharnam-together-v1.5.0-bbhost.patch applied (git apply).
+Build: cmake -DBB_YT_ROOT=<that checkout> -DBB_PRODUCTION=ON, MSYS2 CLANG64 (docs/building.md).

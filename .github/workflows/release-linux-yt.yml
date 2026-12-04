@@ -1,0 +1,115 @@
+name: Build & Release Linux / Steam Deck (Yharnam Together)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Optional tag to create/update a GitHub Release (leave empty for artifact-only build)'
+        required: false
+        default: ''
+      yt_ref:
+        description: 'Branch or tag of MinusGix/BBSC-Yharnam-Together to build against'
+        required: false
+        default: 'bbhost-v1.5.0-linux'
+
+permissions:
+  contents: write
+
+jobs:
+  build-linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      YT_VERSION: '1.5.0'
+      YT_REF: ${{ inputs.yt_ref || 'bbhost-v1.5.0-linux' }}
+      CI_WORK: ${{ runner.temp }}/yt-linux-work
+    steps:
+      - name: Check out bbhost (Yharnam Together Linux port)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check out BBSC-Yharnam-Together
+        uses: actions/checkout@v4
+        with:
+          repository: MinusGix/BBSC-Yharnam-Together
+          ref: ${{ env.YT_REF }}
+          path: yt-src
+
+      - name: Init required bbport submodules
+        working-directory: yt-src
+        run: |
+          git submodule update --init --depth 1 \
+            bbport/gpu/third_party/fsr-vulkan \
+            bbport/gpu/third_party/imgui \
+            bbport/gpu/third_party/magic_enum \
+            bbport/gpu/third_party/miniz \
+            bbport/gpu/third_party/xbyak \
+            bbport/third_party/LibAtrac9
+
+      - name: Cache static dependency prefix
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.CI_WORK }}/prefix
+          key: yt-linux-prefix-v1-u2404-vk1.4.350-sdl3.4.16-ff7.1.1-fmt11.1.4-zydis4.1.1-vma3.2.1
+
+      - name: Build & package portable Linux / Steam Deck tarball
+        run: |
+          chmod +x tools/ci_yt_linux.sh
+          BB_YT_ROOT="$PWD/yt-src" OUT_DIR="$PWD/dist" tools/ci_yt_linux.sh
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: YharnamTogether-v${{ env.YT_VERSION }}-bbhost-linux-portable
+          path: dist/*
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.release_tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ inputs.release_tag }}"
+          if [ -z "$TAG" ]; then
+            TAG="${GITHUB_REF#refs/tags/}"
+          fi
+          NOTES=$(cat <<'EON'
+          ## Bloodborne Seamless Co-op — Yharnam Together v1.5.0 (bbhost edition, Linux & Steam Deck)
+
+          Portable native Linux & Steam Deck build of **Yharnam Together v1.5.0** (`bbhost` edition), built on Ubuntu 24.04 (glibc 2.39) for compatibility with SteamOS 3.6+, Ubuntu 24.04+, Fedora, Arch, NixOS, and other modern Linux distributions.
+
+          > **Note:** No Bloodborne game files are included. You must supply your own Bloodborne 1.09 folder (`CUSA03173` / `CUSA00900` with `eboot.bin` and `dvdroot_ps4/`).
+
+          ### Quick Start (Steam Deck)
+          1. In **Desktop Mode**, download and extract `YharnamTogether-v1.5.0-bbhost-linux-portable.tar.gz` into `~/Games/YharnamTogether`.
+          2. Run `Play-Yharnam-Together.sh` once — a setup page opens in your browser:
+             - Point **Game Folder** at your Bloodborne 1.09 folder.
+             - Sign in or create a free account on `seamlesshunt.com` (**Public server**).
+             - Click **Save Settings**.
+          3. In Steam, **Games -> Add a Non-Steam Game -> Browse (All Files)** and pick `Play-Yharnam-Together.sh`.
+          4. Open its Steam **Properties -> Launch Options** and set:
+             ```
+             --play
+             ```
+          5. Switch back to **Game Mode** and launch it from your Non-Steam Library!
+
+          ### Quick Start (Linux Desktop)
+          1. Extract `YharnamTogether-v1.5.0-bbhost-linux-portable.tar.gz`.
+          2. Run `./Play-Yharnam-Together.sh` (uses GTK4 when installed, or falls back to the built-in Python 3 browser UI).
+          3. Select your Bloodborne 1.09 folder, sign into `seamlesshunt.com`, and click **Play**.
+
+          ### Companion Source Repositories
+          - Engine (`bbhost` Linux port): this repository
+          - Co-op & Linux Launcher: [MinusGix/BBSC-Yharnam-Together (`bbhost-v1.5.0-linux`)](https://github.com/MinusGix/BBSC-Yharnam-Together/tree/bbhost-v1.5.0-linux)
+          EON
+          )
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+          else
+            gh release create "$TAG" dist/* \
+              --title "Yharnam Together v${YT_VERSION} (bbhost Linux / Steam Deck) — ${TAG}" \
+              --notes "$NOTES"
+          fi
