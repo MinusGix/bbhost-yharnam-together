@@ -50,16 +50,28 @@ jobs:
             bbport/gpu/third_party/xbyak \
             bbport/third_party/LibAtrac9
 
-      - name: Cache static dependency prefix
-        uses: actions/cache@v4
+      - name: Restore static dependency prefix cache
+        id: cache-prefix
+        uses: actions/cache/restore@v4
         with:
           path: ${{ env.CI_WORK }}/prefix
-          key: yt-linux-prefix-v1-u2404-vk1.4.350-sdl3.4.16-ff7.1.1-fmt11.1.4-zydis4.1.1-vma3.2.1
+          key: yt-linux-prefix-v2-u2404-vk1.4.350-sdl3.4.16-ff7.1.1-fmt11.1.4-zydis4.1.1-vma3.2.1
+
+      - name: Install apt deps & build static prefix
+        run: |
+          chmod +x tools/ci_yt_linux.sh
+          tools/ci_yt_linux.sh --prefix-only
+
+      - name: Save static dependency prefix cache
+        if: steps.cache-prefix.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ env.CI_WORK }}/prefix
+          key: ${{ steps.cache-prefix.outputs.cache-primary-key }}
 
       - name: Build & package portable Linux / Steam Deck tarball
         run: |
-          chmod +x tools/ci_yt_linux.sh
-          BB_YT_ROOT="$PWD/yt-src" OUT_DIR="$PWD/dist" tools/ci_yt_linux.sh
+          BB_YT_ROOT="$PWD/yt-src" OUT_DIR="$PWD/dist" CI_APT=0 tools/ci_yt_linux.sh
 
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v4

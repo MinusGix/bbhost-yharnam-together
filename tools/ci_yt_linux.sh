@@ -6,7 +6,13 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 SRC=$PWD
-YT_ROOT=${BB_YT_ROOT:?Set BB_YT_ROOT to the BBSC-Yharnam-Together checkout}
+PREFIX_ONLY=0
+if [ "${1:-}" = "--prefix-only" ]; then
+    PREFIX_ONLY=1
+fi
+if [ "$PREFIX_ONLY" = 0 ]; then
+    YT_ROOT=${BB_YT_ROOT:?Set BB_YT_ROOT to the BBSC-Yharnam-Together checkout}
+fi
 YT_VERSION=${YT_VERSION:-1.5.0}
 W=${CI_WORK:-$SRC/build-yt-linux}
 P=$W/prefix
@@ -101,22 +107,18 @@ if [ ! -f "$P/lib/libfmt.a" ]; then
     cmake --install "$W/fmt"
 fi
 
-# 5. Zycore + Zydis (static)
+# 5. Zydis + bundled Zycore (static)
 if [ ! -f "$P/lib/libZydis.a" ]; then
-    fetch zycore "https://github.com/zyantific/zycore-c/archive/refs/tags/$ZYCORE_TAG.tar.gz" 'zycore-c-*'
-    d=$(ls -d "$W"/src/zycore-c-* | head -1)
-    cmake -S "$d" -B "$W/zycore" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$P" \
-        -DCMAKE_INSTALL_LIBDIR=lib -DBUILD_SHARED_LIBS=OFF -DZYCORE_BUILD_TESTS=OFF \
-        -DZYCORE_BUILD_EXAMPLES=OFF -DCMAKE_POSITION_INDEPENDENT_CODE=ON
-    cmake --build "$W/zycore" -j"$JOBS"
-    cmake --install "$W/zycore"
-
-    fetch zydis "https://github.com/zyantific/zydis/archive/refs/tags/$ZYDIS_TAG.tar.gz" 'zydis-*'
-    d=$(ls -d "$W"/src/zydis-* | head -1)
-    cmake -S "$d" -B "$W/zydis" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$P" \
-        -DCMAKE_INSTALL_LIBDIR=lib -DBUILD_SHARED_LIBS=OFF -DZYAN_SYSTEM_ZYCORE=ON \
+    if [ ! -d "$W/src/zydis" ]; then
+        echo "=== Cloning zydis $ZYDIS_TAG (with Zycore submodule) ==="
+        git clone --depth 1 --recurse-submodules --shallow-submodules -b "$ZYDIS_TAG" \
+            https://github.com/zyantific/zydis.git "$W/src/zydis"
+    fi
+    cmake -S "$W/src/zydis" -B "$W/zydis" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$P" \
+        -DCMAKE_INSTALL_LIBDIR=lib -DBUILD_SHARED_LIBS=OFF \
         -DZYDIS_BUILD_TOOLS=OFF -DZYDIS_BUILD_EXAMPLES=OFF -DZYDIS_BUILD_MAN=OFF \
-        -DCMAKE_PREFIX_PATH="$P" -DCMAKE_POSITION_INDEPENDENT_CODE=ON
+        -DZYCORE_BUILD_TESTS=OFF -DZYCORE_BUILD_EXAMPLES=OFF \
+        -DCMAKE_POSITION_INDEPENDENT_CODE=ON
     cmake --build "$W/zydis" -j"$JOBS"
     cmake --install "$W/zydis"
 fi
@@ -131,6 +133,11 @@ fi
 
 # 7. Pinned DXC release library (libdxcompiler.so)
 DXC_CACHE="$P/dxc-cache" tools/fetch_dxc.sh linux "$P/dxc"
+
+if [ "$PREFIX_ONLY" = 1 ]; then
+    echo "=== Static dependency prefix ready at $P ==="
+    exit 0
+fi
 
 # 8. Configure & build bbhost (Yharnam Together edition)
 export PKG_CONFIG_PATH="$P/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
