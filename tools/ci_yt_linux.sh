@@ -132,7 +132,7 @@ if [ ! -f "$P/include/vk_mem_alloc.h" ]; then
 fi
 
 # 7. Pinned DXC release library (libdxcompiler.so)
-DXC_CACHE="$P/dxc-cache" tools/fetch_dxc.sh linux "$P/dxc"
+DXC_CACHE="$P/dxc-cache" bash tools/fetch_dxc.sh linux "$P/dxc"
 
 if [ "$PREFIX_ONLY" = 1 ]; then
     echo "=== Static dependency prefix ready at $P ==="
@@ -214,7 +214,7 @@ cp -a "$P/dxc/libdxcompiler.so" "$STAGE/bin/"
 cp "$W/build/engine-version.txt" "$STAGE/bin/engine-version.txt"
 printf 'bbhost (%s)\n' "$(cat "$W/build/engine-version.txt")" > "$STAGE/bin/bbhost-engine.txt"
 printf '%s\n' "$YT_VERSION" > "$STAGE/VERSION.txt"
-PIPELINE_LIST_CACHE="$P/pipeline-list" tools/fetch_pipeline_list.sh "$STAGE/bin" || echo "Warning: skipped pipeline-list.bin"
+PIPELINE_LIST_CACHE="$P/pipeline-list" bash tools/fetch_pipeline_list.sh "$STAGE/bin" || echo "Warning: skipped pipeline-list.bin"
 
 # bbhost patch manifests + license
 cp -a "$SRC/patches" "$STAGE/patches"
