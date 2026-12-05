@@ -122,6 +122,16 @@ if [ ! -f "$P/lib/libZydis.a" ]; then
     cmake --build "$W/zydis" -j"$JOBS"
     cmake --install "$W/zydis"
 fi
+# Ensure Zycore's CMake config is installed for zydis-config.cmake's find_dependency(Zycore)
+if [ ! -f "$P/lib/cmake/zycore/zycore-config.cmake" ]; then
+    fetch zycore "https://github.com/zyantific/zycore-c/archive/refs/tags/$ZYCORE_TAG.tar.gz" 'zycore-c-*'
+    d=$(ls -d "$W"/src/zycore-c-* | head -1)
+    cmake -S "$d" -B "$W/zycore" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$P" \
+        -DCMAKE_INSTALL_LIBDIR=lib -DBUILD_SHARED_LIBS=OFF -DZYCORE_BUILD_TESTS=OFF \
+        -DZYCORE_BUILD_EXAMPLES=OFF -DCMAKE_POSITION_INDEPENDENT_CODE=ON
+    cmake --build "$W/zycore" -j"$JOBS"
+    cmake --install "$W/zycore"
+fi
 
 # 6. VulkanMemoryAllocator (header-only)
 if [ ! -f "$P/include/vk_mem_alloc.h" ]; then

@@ -55,7 +55,9 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ${{ env.CI_WORK }}/prefix
-          key: yt-linux-prefix-v2-u2404-vk1.4.350-sdl3.4.16-ff7.1.1-fmt11.1.4-zydis4.1.1-vma3.2.1
+          key: yt-linux-prefix-v3-u2404-vk1.4.350-sdl3.4.16-ff7.1.1-fmt11.1.4-zydis4.1.1-vma3.2.1
+          restore-keys: |
+            yt-linux-prefix-v2-u2404-vk1.4.350-sdl3.4.16-ff7.1.1-fmt11.1.4-zydis4.1.1-vma3.2.1
 
       - name: Install apt deps & build static prefix
         run: |
